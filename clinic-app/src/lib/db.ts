@@ -128,6 +128,12 @@ export function load(): Db {
 
 export function save(db: Db) {
   localStorage.setItem(KEY, JSON.stringify(db))
+  // Sync to cloud if configured
+  import('./cloudSync').then(m => {
+    m.cloudSync.syncData(db).catch((e: any) => console.error('[DB] Cloud sync error:', e))
+  }).catch(() => {
+    // CloudSync module not available, skip
+  })
 }
 
 export function findStatusId(db: Db, code: 'active'|'inactive') {

@@ -1,0 +1,21 @@
+name = "physio-groups"
+main = "worker/src/index.ts"
+compatibility_date = "2025-01-13"
+pages_build_output_dir = "clinic-app/dist"
+
+# Durable Objects binding
+[[durable_objects.bindings]]
+name = "PHYSIO_DATA_STORE"
+class_name = "PhysioDataStore"
+script_name = "physio-groups-worker"
+
+# Routes for the Worker (API calls)
+[[routes]]
+pattern = "*/api/*"
+zone_name = "physio-groups.dev"
+
+[env.production]
+name = "physio-groups-prod"
+routes = [
+  { pattern = "physio-groups.dev/api/*", zone_name = "physio-groups.dev" }
+]

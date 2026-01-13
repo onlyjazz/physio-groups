@@ -1,0 +1,29 @@
+{
+  "name": "physio-groups-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-01-13",
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PHYSIO_DATA_STORE",
+        "class_name": "PhysioDataStore"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["PhysioDataStore"]
+    }
+  ],
+  "env": {
+    "production": {
+      "routes": [
+        {
+          "pattern": "api.physio-groups.workers.dev/*",
+          "zone_name": "physio-groups.workers.dev"
+        }
+      ]
+    }
+  }
+}

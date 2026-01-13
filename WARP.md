@@ -58,12 +58,22 @@ node debug-patient.js  # Debug patient data issues
 - **UI Pages**: Multiple views in `src/pages/` for different entity management
 
 ### Data Management
-The application uses a client-side database stored in localStorage:
+The application uses a hybrid data persistence model:
 
-- **Database Schema**: Defined in `src/lib/db.ts` with TypeScript interfaces
-- **Entities**: Therapists, Patients, Groups, Statuses, and relationship tables
-- **CRUD API**: Centralized API object with methods for all database operations
-- **Data Persistence**: Automatic save to localStorage on every operation
+**Local Storage (Browser)**
+- Primary data store for fast access and offline support
+- Database Schema defined in `src/lib/db.ts` with TypeScript interfaces
+- Entities: Therapists, Patients, Groups, Statuses, and relationship tables
+- CRUD API: Centralized API object with methods for all database operations
+- Automatic save to localStorage on every operation
+
+**Cloud Persistence (Cloudflare Durable Objects)**
+- Secondary persistent store for multi-user concurrency and durability
+- Stores entire clinic dataset as JSON blob in Durable Object storage
+- Auto-syncs every 30 seconds from localStorage to cloud
+- Pulls latest cloud data on app startup and when changes detected
+- Implements Last-Write-Wins (LWW) conflict resolution using timestamps
+- See `CLOUDFLARE_INTEGRATION.md` for detailed architecture
 
 ### Core Entities
 1. **Therapists**: Staff members who run exercise groups
@@ -119,6 +129,27 @@ All data operations must go through the API methods in `src/lib/db.ts`. The data
 - Automatic waitlist management when groups reach capacity
 - Attendance tracking with therapist assignment
 - Payment record management
+
+### Cloud Synchronization
+Cloud sync is managed by `CloudSync` class in `src/lib/cloudSync.ts` and the Cloudflare Worker:
+
+**Frontend:**
+- Auto-sync every 30 seconds to cloud via `cloudSync.startAutoSync()`
+- Pulls latest cloud data on app startup, reloads if data differs
+- Handles network failures gracefully, continues with localStorage
+- Supports offline mode, syncs automatically when reconnected
+
+**Backend (Cloudflare):**
+- Worker deployed at https://physio-groups-worker.dl-c29.workers.dev
+- PhysioDataStore Durable Object stores clinic data as JSON blob
+- Endpoints: `POST /api/sync` (send data), `GET /api/data` (fetch state)
+- Implements Last-Write-Wins conflict resolution using timestamps
+- CORS headers enabled for cross-origin requests
+
+**Deployment:**
+- Live app: https://d332845c.physio-groups.pages.dev (Cloudflare Pages)
+- Deploy app: `cd clinic-app && npm run build && wrangler pages deploy dist/`
+- Deploy worker: `cd worker && wrangler deploy`
 
 ### Routing
 The application uses a custom hash-based router. Navigation should use the `goto()` function from `src/router.ts`. Routes are defined as simple strings matching the page component names.
